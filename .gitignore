@@ -1,0 +1,30 @@
+# Dependencies. package-lock.json stays tracked — the serialport native build
+# is worth pinning.
+node_modules/
+
+# npm noise
+npm-debug.log*
+.npm/
+
+# Local overrides: port, baud and hold live on the command line, so anything
+# that ends up here is machine specific.
+.env
+.env.*
+
+# Editor and agent local state
+.vscode/
+.idea/
+*.swp
+.claude/settings.local.json
+
+# Windows and macOS shell cruft
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# Captured serial output. hexdump.js prints to stdout, so these only exist
+# when a session was redirected to a file.
+*.log
+*.hexdump
