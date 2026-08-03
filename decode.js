@@ -7,8 +7,19 @@ const {
 } = require('./constants');
 
 // Status Word A bits 0-2: where the implied decimal point sits.
-// multiplier = 10^(2 - code). Code 4 (XXXX.XX) -> 0.01
+//
+// The digit field is the displayed weight with the decimal point taken out,
+// nothing more, so the only scaling needed is to put that point back:
+// multiplier = 10^-decimals. Code 4 (XXXX.XX) -> 0.01.
+//
+// Codes 0 and 1 have no decimal point at all — they mark a display whose last
+// one or two digits are always zero, and those zeros arrive in the field like
+// any other digit. They are NOT a hint to multiply by 10 or 100. Confirmed on
+// an IND570: code 1, field "    90", 90 kg on the platform. What does change
+// with those codes is the step the display can move in, which is why the
+// increment carries the factor and the value does not.
 const DP_FORMAT = ['XXXXX00', 'XXXXX0', 'XXXXXX', 'XXXXX.X', 'XXXX.XX', 'XXX.XXX', 'XX.XXXX', 'X.XXXXX'];
+const DISPLAY_STEP = [100, 10, 1, 1, 1, 1, 1, 1];
 
 // Status Word A bits 3-4: increment size.
 const BUILD_CODE = { 0: 1, 1: 1, 2: 2, 3: 5 };
@@ -45,8 +56,9 @@ function decodeFrame(buf) {
 
   const dpCode = swa & 0x07;
   const decimals = Math.max(0, dpCode - 2);
-  const multiplier = Math.pow(10, 2 - dpCode);
-  const increment = round(BUILD_CODE[(swa >> 3) & 0x03] * multiplier, decimals);
+  const multiplier = Math.pow(10, -decimals);
+  const incrementCounts = BUILD_CODE[(swa >> 3) & 0x03] * DISPLAY_STEP[dpCode];
+  const increment = round(incrementCounts * multiplier, decimals);
 
   const weightField = buf.toString('ascii', OFF_WEIGHT, OFF_TARE);
   const tareField = buf.toString('ascii', OFF_TARE, OFF_CR);
@@ -73,7 +85,7 @@ function decodeFrame(buf) {
     // Integer value at the scale's own resolution. All stability comparisons
     // use this — comparing decimals directly hits float error at 1 increment.
     counts,
-    incrementCounts: BUILD_CODE[(swa >> 3) & 0x03],
+    incrementCounts,
     multiplier,
     decimals,
     increment,

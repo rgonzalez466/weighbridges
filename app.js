@@ -7,6 +7,15 @@
   var MAX_LINES = 200;
   var lastHex = null;
 
+  // Frame times are shown in Singapore time. Fixed +08:00 rather than the
+  // browser's locale, so a panel opened from another machine still lines up
+  // with the terminal on the bench. SGT has no daylight saving.
+  var TZ_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+  function stampOf(ts) {
+    return new Date(ts + TZ_OFFSET_MS).toISOString().slice(11, 23);
+  }
+
   var LABELS = {
     NO_DATA: 'No data from scale',
     IDLE: 'Ready \u2014 scale empty',
@@ -53,7 +62,7 @@
   function appendLine(d) {
     var atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 24;
     var li = document.createElement('li');
-    var stamp = new Date(d.ts).toISOString().slice(11, 23);
+    var stamp = stampOf(d.ts);
 
     if (!d.frame.valid) {
       li.className = 'bad';

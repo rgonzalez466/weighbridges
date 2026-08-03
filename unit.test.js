@@ -34,6 +34,24 @@ test('sign comes from status word B, not the digit field', () => {
   assert.match(r.weightField, /^\s*850$/);
 });
 
+// Captured off an IND570 with 90 kg on the platform. dp code 1 (XXXXX0), so
+// the always-zero last digit arrives in the field and must not be multiplied
+// back in — the earlier 10^(2-code) rule read this frame as 900 kg.
+// encodeFrame cannot produce codes 0 or 1, so this has to be a raw buffer.
+test('trailing-zero format is already scaled in the digit field', () => {
+  const r = decodeFrame(Buffer.from('022930202020202039302020202030300d', 'hex'));
+  assert.equal(r.valid, true);
+  assert.equal(r.weight, 90);
+  assert.equal(r.format, 'XXXXX0');
+  assert.equal(r.decimals, 0);
+  assert.equal(r.unit, 'kg');
+  assert.equal(r.stable, true);
+  assert.equal(r.expandX10, false);
+  // The display can only move in tens, so that is the increment.
+  assert.equal(r.increment, 10);
+  assert.equal(r.incrementCounts, 10);
+});
+
 test('respects the decimal point code', () => {
   assert.equal(decodeFrame(encodeFrame({ weight: 1234, decimals: 0 })).weight, 1234);
   assert.equal(decodeFrame(encodeFrame({ weight: 1.2345, decimals: 4 })).weight, 1.2345);

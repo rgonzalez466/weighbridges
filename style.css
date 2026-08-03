@@ -123,6 +123,7 @@ main { max-width: 860px; margin: 0 auto; padding: 24px 20px 48px; }
 .stream { margin-top: 28px; }
 .stream-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
 .stream-head h2 { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.stream-head .tz { font-weight: 400; letter-spacing: 0.04em; text-transform: none; color: var(--dim); }
 .counters { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--dim); }
 
 .log {

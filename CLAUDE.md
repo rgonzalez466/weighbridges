@@ -73,9 +73,14 @@ These came from the wire, not from taste. Changing them silently breaks
 readings on real hardware.
 
 - Sign comes from Status Word B bit 1. The digit field is always unsigned.
-- The decimal point is implied by Status Word A bits 0 to 2. `multiplier` is
-  `10^(2 - dpCode)`. A reading off by a factor of ten is a decimal point bug,
-  not a scaling constant to adjust.
+- The decimal point is implied by Status Word A bits 0 to 2. The digit field is
+  the display with the point removed and nothing else, so `multiplier` is
+  `10^-decimals`, never `10^(2 - dpCode)`. Codes 0 and 1 (`XXXXX00`, `XXXXX0`)
+  describe a display whose last digits are always zero; those zeros are
+  transmitted, so the value is not scaled and only the increment carries the
+  factor, via `DISPLAY_STEP`. Getting this wrong reads 90 kg as 900 kg.
+- A reading off by a factor of ten is a decimal point bug. Do not correct it
+  with a scaling constant anywhere downstream.
 - All stability comparisons run on integer `counts` at the scale's own
   resolution, never on the decimal `weight`. Comparing decimals against a one
   increment tolerance fails on binary floating point error.
@@ -91,18 +96,24 @@ Capture tuning lives in `DEFAULTS` at the top of `capture.js`.
 
 ## Known open issue
 
-`expandX10` (Status Word C bit 4) is decoded at `decode.js:91` and shown in the
-UI at `app.js:37`, but the weight math at `decode.js:63` never accounts for it.
-If the terminal's expand mode transmits at ten times the normal resolution,
-this is an unhandled factor of ten. Unconfirmed against hardware.
+`expandX10` (Status Word C bit 4) is decoded in `decode.js` and shown in the UI
+at `app.js:37`, but the weight math never accounts for it. If the terminal's
+expand mode transmits at ten times the normal resolution this is an unhandled
+factor of ten. Still unconfirmed: the frame that exposed the decimal point bug
+had the bit clear, so that bug is not evidence either way.
 
-The unit tests cannot detect this or any other decimal point mapping error.
-`encode.js:22` uses `dpCode = decimals + 2` and `decode.js:47` uses
-`decimals = dpCode - 2`, so the fixture and the code under test are exact
-inverses and agree with each other no matter what the terminal actually sends.
-`encodeFrame` also has no `expandX10` option. Verify decimal point behaviour
-with `hexdump.js --decode` against a known test weight, never with the suite
-alone.
+## Testing the decoder
+
+The suite cannot detect a decimal point mapping error on its own.
+`encode.js:22` uses `dpCode = decimals + 2` and `decode.js` inverts it, so
+fixture and subject agree with each other no matter what the terminal actually
+sends. `encodeFrame` cannot even produce codes 0 or 1, which is where the real
+bug was, and it has no `expandX10` option.
+
+So anything touching the decimal point, the increment, or the status words
+needs a raw captured frame asserted against a known test weight, the way
+`unit.test.js` does for the 90 kg case. `hexdump.js --decode` is how those
+frames get captured. A green suite is not evidence here.
 
 ## Frame layout
 
