@@ -3,9 +3,9 @@
 const path = require('node:path');
 const express = require('express');
 
-const { decodeFrame } = require('./src/decode');
-const { CaptureMachine, STATES } = require('./src/capture');
-const { SerialSource, SimulatorSource } = require('./src/source');
+const { decodeFrame } = require('./decode');
+const { CaptureMachine, STATES } = require('./capture');
+const { SerialSource, SimulatorSource } = require('./source');
 
 function parseArgs(argv) {
   const args = { port: 'COM3', baud: 9600, http: 3000, hold: 5000, simulate: false };
@@ -84,8 +84,12 @@ function broadcast(force = false) {
 
 const app = express();
 app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, 'views'));
-app.use(express.static(path.join(__dirname, 'public')));
+app.set('views', __dirname);
+
+// Everything lives in one folder, so serve the two browser assets by name
+// rather than exposing __dirname wholesale.
+app.get('/app.js', (req, res) => res.sendFile(path.join(__dirname, 'app.js')));
+app.get('/style.css', (req, res) => res.sendFile(path.join(__dirname, 'style.css')));
 
 app.get('/', (req, res) => {
   res.render('index', {

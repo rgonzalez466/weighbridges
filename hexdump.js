@@ -4,13 +4,19 @@
 // Phase 0: dump raw bytes from the port, no parsing, no assumptions.
 // Confirms baud, frame length, STX/CR placement and the real output rate.
 //
-//   node tools/hexdump.js --port COM3 --baud 9600
-//   node tools/hexdump.js --list
+//   node hexdump.js --port COM3 --baud 9600
+//   node hexdump.js --list
+//
+// --decode adds the interpretation next to each frame, so a reading that
+// disagrees with the terminal display can be traced to the byte it came from.
+//
+//   node hexdump.js -p COM3 --seconds 10 --decode
 
-const args = { port: 'COM3', baud: 9600, list: false, seconds: 0 };
+const args = { port: 'COM3', baud: 9600, list: false, seconds: 0, decode: false };
 for (let i = 2; i < process.argv.length; i += 1) {
   const a = process.argv[i];
   if (a === '--list' || a === '-l') args.list = true;
+  else if (a === '--decode' || a === '-d') args.decode = true;
   else if (a === '--port' || a === '-p') args.port = process.argv[++i];
   else if (a === '--baud' || a === '-b') args.baud = Number(process.argv[++i]);
   else if (a === '--seconds') args.seconds = Number(process.argv[++i]);
@@ -35,6 +41,49 @@ if (args.list) {
 }
 
 const printable = (b) => (b >= 0x20 && b <= 0x7e ? String.fromCharCode(b) : '.');
+
+// Decode view: align on real frame boundaries rather than fixed 17-byte
+// chunks, and record every distinct interpretation seen.
+let framer = null;
+const shapes = new Map();
+
+if (args.decode) {
+  const { Framer } = require('./framer');
+  const { decodeFrame, DP_FORMAT } = require('./decode');
+
+  framer = new Framer();
+  framer.on('data', (frame) => {
+    const hex = Array.from(frame).map((b) => b.toString(16).padStart(2, '0')).join(' ');
+    const r = decodeFrame(frame);
+
+    if (!r.valid) {
+      console.log(`${hex}  INVALID (${r.reason})`);
+      return;
+    }
+
+    const swa = r.status.swa;
+    const dpCode = swa & 0x07;
+    const buildCode = (swa >> 3) & 0x03;
+    const flags = [
+      r.stable ? 'stable' : 'motion',
+      r.net ? 'net' : 'gross',
+      r.negative ? 'neg' : null,
+      r.outOfRange ? 'OUT-OF-RANGE' : null,
+      r.zeroNotCaptured ? 'ZERO-NOT-CAPTURED' : null,
+      r.expandX10 ? 'EXPAND-x10' : null,
+    ].filter(Boolean).join(' ');
+
+    console.log(
+      `${hex}  dp=${dpCode} ${DP_FORMAT[dpCode]}  bld=${buildCode}`
+      + `  field="${r.weightField}"  x${r.multiplier}`
+      + `  -> ${r.weight.toFixed(r.decimals)} ${r.unit}  ${flags}`,
+    );
+
+    const key = `dp=${dpCode} ${DP_FORMAT[dpCode]}  bld=${buildCode}  unit=${r.unit}`
+      + `  inc=${r.increment}${r.expandX10 ? '  EXPAND-x10' : ''}`;
+    shapes.set(key, (shapes.get(key) || 0) + 1);
+  });
+}
 
 let buf = Buffer.alloc(0);
 let total = 0;
@@ -75,6 +124,11 @@ port.on('data', (chunk) => {
     }
   }
 
+  if (framer) {
+    framer.write(chunk);
+    return;
+  }
+
   buf = Buffer.concat([buf, chunk]);
   while (buf.length >= 17) {
     const line = buf.subarray(0, 17);
@@ -93,6 +147,14 @@ function summary() {
   if (!stxCount) {
     console.log('No STX (0x02) seen. Wrong baud, wrong wiring, or the port is not set to Continuous Output.');
   }
+  if (args.decode) {
+    console.log('\ndistinct interpretations seen:');
+    for (const [key, n] of [...shapes.entries()].sort((a, b) => b[1] - a[1])) {
+      console.log(`  ${key}   (${n} frames)`);
+    }
+    if (shapes.size === 0) console.log('  none — no valid frame decoded');
+  }
+
   const top = [...strides.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
   for (const [stride, n] of top) {
     const note = stride === 17 ? '  <- standard continuous, checksum off'

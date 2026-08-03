@@ -3,10 +3,10 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { Framer } = require('../src/framer');
-const { decodeFrame } = require('../src/decode');
-const { encodeFrame } = require('../src/encode');
-const { CaptureMachine, STATES } = require('../src/capture');
+const { Framer } = require('./framer');
+const { decodeFrame } = require('./decode');
+const { encodeFrame } = require('./encode');
+const { CaptureMachine, STATES } = require('./capture');
 
 function collect(chunks) {
   const framer = new Framer();
