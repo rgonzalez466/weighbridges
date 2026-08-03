@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weighscale capture</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="bar">
+  <span class="brand">IND570 capture</span>
+  <span class="meta"><%= portName %> &middot; <%= baud %> 8N1 &middot; hold <%= holdSeconds %>s</span>
+  <span class="link" id="link"><i class="dot" id="link-dot"></i><span id="link-msg">connecting</span></span>
+</header>
+
+<main>
+  <section class="panel" id="panel" data-state="NO_DATA">
+    <div class="readout">
+      <span class="value" id="value">--</span>
+      <span class="unit" id="unit"></span>
+    </div>
+
+    <div class="hold" aria-hidden="true"><div class="hold-fill" id="hold-fill"></div></div>
+
+    <p class="status" id="status" role="status" aria-live="polite">Waiting for data</p>
+
+    <dl class="facts">
+      <div><dt>Captured</dt><dd id="captured">--</dd></div>
+      <div><dt>Motion</dt><dd id="motion">--</dd></div>
+      <div><dt>Mode</dt><dd id="mode">--</dd></div>
+      <div><dt>Captures</dt><dd id="count">0</dd></div>
+    </dl>
+  </section>
+
+  <section class="stream">
+    <div class="stream-head">
+      <h2>Incoming frames</h2>
+      <span class="counters" id="counters">0 frames</span>
+    </div>
+    <ol class="log" id="log" aria-live="off"></ol>
+  </section>
+</main>
+
+<script>window.__INITIAL__ = <%- JSON.stringify(initial) %>;</script>
+<script src="/app.js"></script>
+</body>
+</html>

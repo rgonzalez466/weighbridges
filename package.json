@@ -1,0 +1,21 @@
+{
+  "name": "weighscale",
+  "version": "0.1.0",
+  "description": "Capture weight readings from a Mettler Toledo IND570 over RS-232 continuous output",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "sim": "node server.js --simulate",
+    "hexdump": "node tools/hexdump.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "serialport": "^12.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
